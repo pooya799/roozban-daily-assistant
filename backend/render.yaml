@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: roozban-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: DEFAULT_TIMEZONE
+        value: Asia/Tehran
+      - key: PWA_URL
+        value: https://pooya799.github.io/roozban-daily-assistant/
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: SYNC_TOKEN
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ALLOWED_CHAT_ID
+        sync: false
+      - key: STT_API_KEY
+        sync: false

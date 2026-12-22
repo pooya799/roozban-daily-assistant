@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>روزبان — دستیار صوتی برنامه‌ریزی روزانه</title>
+  <meta name="description" content="دستیار شخصی صوتی فارسی برای برنامه‌ریزی روزانه، یادآوری‌های مکرر، تایمر تمرکز پومودورو، راهنمایی مرحله‌به‌مرحله و هماهنگی با تقویم گوگل." />
+  <meta name="theme-color" content="#1D6A5F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="روزبان" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <img src="./icons/icon-192.png" alt="لوگوی روزبان" class="brand-logo" />
+        <div class="header-titles">
+          <h1 class="header-title">روزبان</h1>
+          <div class="header-date" id="headerDate">در حال بارگذاری تاریخ…</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnInstallPwa" class="icon-btn" title="نصب روی گوشی" style="display:none;" aria-label="نصب اپلیکیشن">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="btnQuickCalendar" class="icon-btn" title="خروجی تقویم گوگل" aria-label="خروجی تقویم گوگل">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+        <button id="btnThemeToggle" class="icon-btn" title="تغییر تم روشن/تاریک" aria-label="تغییر تم">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- ==================== VIEW 1: TODAY ==================== -->
+      <section id="viewToday" class="view-panel active" aria-label="برنامه امروز">
+        <!-- Day Summary Card -->
+        <div class="day-summary">
+          <div class="day-summary-top">
+            <div class="greeting-block">
+              <div class="greeting-text" id="greetingText">سلام! آماده‌ای؟</div>
+              <div class="next-up-line" id="nextUpLine">در حال بررسی برنامه امروز…</div>
+            </div>
+            <div class="progress-ring-wrap" aria-label="پیشرفت امروز">
+              <svg viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="26" />
+                <circle class="ring-value" id="todayRingValue" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+              </svg>
+              <div class="ring-label tabular" id="todayRingLabel">۰%<span>انجام</span></div>
+            </div>
+          </div>
+          <div class="summary-stats">
+            <div class="stat-chip">
+              <div class="stat-chip-value tabular" id="statDone">۰ / ۰</div>
+              <div class="stat-chip-label">کارهای انجام‌شده</div>
+            </div>
+            <div class="stat-chip">
+              <div class="stat-chip-value tabular" id="statFocused">۰ د</div>
+              <div class="stat-chip-label">زمان تمرکز</div>
+            </div>
+            <div class="stat-chip">
+              <div class="stat-chip-value tabular" id="statReminders">۰</div>
+              <div class="stat-chip-label">یادآوری فعال</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Day Horizontal Strip -->
+        <div class="date-strip" id="dateStrip" role="tablist" aria-label="انتخاب روز"></div>
+
+        <!-- Quick Voice / Text Capture -->
+        <div class="voice-capture-card">
+          <div class="voice-input-row">
+            <button id="btnVoiceInline" class="btn-voice-inline" title="ثبت صوتی فارسی" aria-label="شروع ضبط صوتی">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <input
+              type="text"
+              id="quickTaskInput"
+              class="voice-text-input"
+              placeholder="بگو یا بنویس: «ساعت ۱۰ جلسه مهم، هر ۱۵ دقیقه یادآوری کن»"
+              autocomplete="off"
+            />
+            <button id="btnQuickParse" class="btn-add-inline">برنامه کن</button>
+          </div>
+
+          <div class="listening-strip" id="listeningStrip">
+            <div class="waveform"><span></span><span></span><span></span><span></span><span></span></div>
+            <span id="listeningText">دارم گوش می‌دم… الان کارهای امروزت رو بگو</span>
+          </div>
+
+          <div class="voice-hints">
+            <button class="hint-chip" data-sample="امروز ساعت ۱۰ صبح جلسه تیم ۴۵ دقیقه مهم هر ۱۵ دقیقه یادآوری کن">مثال: جلسه مهم</button>
+            <button class="hint-chip" data-sample="ساعت ۱۲ ورزش ۳۰ دقیقه، بعد ساعت ۴ عصر گزارش پروژه ۱ ساعت، ساعت ۷ خرید نان">مثال: چند کار با هم</button>
+            <button class="hint-chip" data-sample="فردا ساعت ۹ صبح تماس با پزشک یادآوری هر ۲۰ دقیقه">مثال: فردا صبح</button>
+          </div>
+        </div>
+
+        <!-- Schedule Header & Filters -->
+        <div class="section-header">
+          <h2 class="section-title">
+            <span id="scheduleHeading">برنامه امروز</span>
+            <span class="section-count tabular" id="scheduleCount">۰</span>
+          </h2>
+          <button id="btnOpenManualTask" class="text-link-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            افزودن دستی
+          </button>
+        </div>
+
+        <div class="filter-row" id="filterRow">
+          <button class="filter-pill active" data-filter="all">همه کارها</button>
+          <button class="filter-pill" data-filter="pending">باقی‌مانده</button>
+          <button class="filter-pill" data-filter="high">اولویت بالا</button>
+          <button class="filter-pill" data-filter="repeating">یادآوری مکرر</button>
+          <button class="filter-pill" data-filter="done">انجام‌شده</button>
+        </div>
+
+        <!-- Task List -->
+        <div class="task-list" id="taskList"></div>
+      </section>
+
+      <!-- ==================== VIEW 2: FOCUS ==================== -->
+      <section id="viewFocus" class="view-panel" aria-label="تایمر تمرکز">
+        <div class="focus-card">
+          <div class="focus-mode-tabs" role="tablist">
+            <button class="focus-mode-btn" data-mode="short" data-min="15">شروع سریع (۱۵)</button>
+            <button class="focus-mode-btn active" data-mode="focus" data-min="25">پومودورو (۲۵)</button>
+            <button class="focus-mode-btn" data-mode="deep" data-min="50">عمیق (۵۰)</button>
+            <button class="focus-mode-btn" data-mode="break" data-min="5">استراحت (۵)</button>
+          </div>
+
+          <div class="timer-ring-box" id="timerRingBox">
+            <svg viewBox="0 0 230 230">
+              <circle class="timer-track" cx="115" cy="115" r="102" />
+              <circle class="timer-progress" id="timerProgressCircle" cx="115" cy="115" r="102" stroke-dasharray="640.88" stroke-dashoffset="0" />
+            </svg>
+            <div class="timer-readout">
+              <div class="timer-digits tabular" id="timerDigits">۲۵:۰۰</div>
+              <div class="timer-state-text" id="timerStateText">آماده برای شروع</div>
+            </div>
+          </div>
+
+          <div class="focus-controls">
+            <button id="btnTimerToggle" class="btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>شروع تمرکز</span>
+            </button>
+            <button id="btnTimerReset" class="btn-secondary">بازنشانی</button>
+          </div>
+
+          <div style="width:100%;">
+            <div class="field-label" style="text-align:right;">صدای پس‌زمینه تمرکز</div>
+            <div class="ambient-row" id="ambientRow">
+              <button class="ambient-chip active" data-ambient="off">بی‌صدا</button>
+              <button class="ambient-chip" data-ambient="rain">باران نرم</button>
+              <button class="ambient-chip" data-ambient="brown">نویز گرم</button>
+              <button class="ambient-chip" data-ambient="tick">تیک‌تاک ملایم</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="focus-task-picker">
+          <label class="field-label" for="focusTaskSelect">روی کدوم کار تمرکز می‌کنی؟</label>
+          <select id="focusTaskSelect" class="form-control"></select>
+          <div id="focusTaskCoachBox" class="coach-bubble" style="display:none;"></div>
+        </div>
+
+        <div class="focus-steps-card" id="focusStepsCard">
+          <div class="section-header">
+            <h3 class="section-title">قدم‌های این کار</h3>
+            <button id="btnFocusBreakdown" class="text-link-btn">شکستن خودکار</button>
+          </div>
+          <div class="steps-list" id="focusStepsList"></div>
+          <div class="inline-flex">
+            <button id="btnFocusMarkDone" class="btn-primary btn-sm flex-1">این کار تموم شد ✓</button>
+            <button id="btnFocusOpenCoach" class="btn-secondary btn-sm">راهنمایی حین کار</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: REVIEW ==================== -->
+      <section id="viewReview" class="view-panel" aria-label="مرور پایان روز">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value tabular" id="kpiRate">۰٪</div>
+            <div class="kpi-label">نرخ تکمیل امروز</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value tabular" id="kpiStreak">۰ روز</div>
+            <div class="kpi-label">زنجیره پیوستگی</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value tabular" id="kpiFocusTotal">۰ دقیقه</div>
+            <div class="kpi-label">مجموع تمرکز امروز</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value tabular" id="kpiCarryCount">۰ کار</div>
+            <div class="kpi-label">باقی‌مانده برای انتقال</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-header">
+            <h2 class="section-title">روند ۷ روز اخیر</h2>
+            <span class="header-date">درصد کارهای انجام‌شده</span>
+          </div>
+          <div class="week-chart" id="weekChart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-header">
+            <h2 class="section-title">کارهای انجام‌نشده امروز</h2>
+            <button id="btnCarryAllTomorrow" class="text-link-btn">انتقال همه به فردا</button>
+          </div>
+          <div id="carryoverList" class="steps-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-header">
+            <h2 class="section-title">یادداشت پایان روز</h2>
+            <button id="btnVoiceReview" class="text-link-btn">ضبط صوتی</button>
+          </div>
+          <div class="mood-row" id="moodRow">
+            <button class="mood-btn" data-mood="great"><span class="mood-emoji">😄</span>عالی</button>
+            <button class="mood-btn" data-mood="good"><span class="mood-emoji">🙂</span>خوب</button>
+            <button class="mood-btn" data-mood="ok"><span class="mood-emoji">😐</span>معمولی</button>
+            <button class="mood-btn" data-mood="tired"><span class="mood-emoji">😮‍💨</span>خسته</button>
+          </div>
+          <div>
+            <label class="field-label" for="reviewNote">امروز چطور گذشت و برای فردا چی یادت بمونه؟</label>
+            <textarea id="reviewNote" class="form-control" placeholder="مثلاً: صبح تمرکز عالی بود؛ فردا گزارش رو زودتر شروع کنم…"></textarea>
+          </div>
+          <button id="btnSaveReview" class="btn-primary">ذخیره مرور امروز</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: SYNC & SETTINGS ==================== -->
+      <section id="viewSettings" class="view-panel" aria-label="تنظیمات و تقویم">
+        <div class="panel-card">
+          <div class="section-header">
+            <h2 class="section-title">نوتیفیکیشن و یادآوری‌های مکرر</h2>
+            <span class="status-pill" id="notifStatusPill">بررسی…</span>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">مجوز اعلان در گوشی/مرورگر</div>
+              <div class="setting-desc">برای نمایش یادآوری‌ها سر ساعت و تکرار اون‌ها</div>
+            </div>
+            <button id="btnRequestNotif" class="btn-secondary btn-sm">فعال‌سازی</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">آزمایش زنده نوتیفیکیشن و صدا</div>
+              <div class="setting-desc">همین الان ببین یادآوری چطور نمایش داده میشه</div>
+            </div>
+            <button id="btnTestNotif" class="btn-accent btn-sm">تست اعلان</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">صدای زنگ ملایم</div>
+              <div class="setting-desc">پخش زنگ آرام هنگام یادآوری و پایان تایمر</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setSoundEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">لرزش (Vibration)</div>
+              <div class="setting-desc">لرزش کوتاه روی موبایل اندروید</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setVibrateEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">خواندن صوتی یادآوری (TTS)</div>
+              <div class="setting-desc">اگر مرورگرت صدای فارسی داشته باشه برات می‌خونه</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setTtsEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="setPreReminder">هشدار قبل از شروع (دقیقه)</label>
+              <input type="number" id="setPreReminder" class="form-control tabular" min="0" max="60" />
+            </div>
+            <div>
+              <label class="field-label" for="setDefaultRepeat">تکرار پیش‌فرض (دقیقه)</label>
+              <input type="number" id="setDefaultRepeat" class="form-control tabular" min="0" max="180" />
+            </div>
+            <div>
+              <label class="field-label" for="setMorningTime">ساعت برنامه‌ریزی صبح</label>
+              <input type="time" id="setMorningTime" class="form-control tabular" />
+            </div>
+            <div>
+              <label class="field-label" for="setEveningTime">ساعت مرور پایان روز</label>
+              <input type="time" id="setEveningTime" class="form-control tabular" />
+            </div>
+            <div>
+              <label class="field-label" for="setQuietStart">شروع ساعات سکوت</label>
+              <input type="time" id="setQuietStart" class="form-control tabular" />
+            </div>
+            <div>
+              <label class="field-label" for="setQuietEnd">پایان ساعات سکوت</label>
+              <input type="time" id="setQuietEnd" class="form-control tabular" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="section-title">هماهنگی با تقویم گوگل (Google Calendar)</h2>
+          <div class="note-callout">
+            <strong>چرا برای اندروید مهمه؟</strong>
+            وقتی کارها رو با فایل <code>.ics</code> وارد تقویم گوگل کنی یا با دکمه «افزودن به تقویم» روی هر کار بزنی، آلارم‌های واقعی اندروید حتی وقتی صفحه خاموشه و مرورگر بسته شده هم دقیقاً سر ساعت زنگ می‌زنن!
+          </div>
+          <div class="inline-flex">
+            <button id="btnExportTodayICS" class="btn-primary btn-sm flex-1">خروجی تقویم امروز (.ics)</button>
+            <button id="btnExportAllICS" class="btn-secondary btn-sm flex-1">همه کارها (.ics)</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-header">
+            <h2 class="section-title">اعلان پس‌زمینه (Web Push) و تلگرام</h2>
+            <span class="status-pill" id="pushStatusPill">غیرفعال</span>
+          </div>
+          <div class="note-callout" style="background:var(--primary-soft);">
+            <strong>یادآوری واقعی حتی وقتی مرورگر بسته است!</strong>
+            با متصل کردن بک‌اند <code>backend/</code> (مثلاً روی Render یا VPS)، هم نوتیفیکیشن OS اندروید از طریق <strong>Web Push</strong> سر ساعت زنگ می‌زند و هم لیست کارها با <strong>ربات تلگرام صوتی</strong> یکی می‌شود.
+          </div>
+          <div>
+            <label class="field-label" for="setPushServerUrl">آدرس سرور بک‌اند (HTTPS)</label>
+            <input type="url" id="setPushServerUrl" class="form-control" placeholder="https://roozban-api.onrender.com" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-label" for="setSyncToken">توکن همگام‌سازی (SYNC_TOKEN در سرور)</label>
+            <input type="password" id="setSyncToken" class="form-control" placeholder="اختیاری ولی پیشنهادی" dir="ltr" />
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">همگام‌سازی خودکار تغییرات</div>
+              <div class="setting-desc">با هر تغییر در کارها، لیست سرور و ربات تلگرام به‌روز میشه</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setAutoSyncEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="inline-flex">
+            <button id="btnSubscribePush" class="btn-primary btn-sm flex-1">فعال‌سازی Web Push</button>
+            <button id="btnTestPush" class="btn-accent btn-sm">پوش تستی</button>
+          </div>
+          <div class="inline-flex">
+            <button id="btnSyncUp" class="btn-secondary btn-sm flex-1">ارسال به سرور ↑</button>
+            <button id="btnSyncDown" class="btn-secondary btn-sm flex-1">دریافت از سرور ↓</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="section-title">دستیار هوشمند و شخصی‌سازی</h2>
+          <div>
+            <label class="field-label" for="setUserName">اسمت (برای خوش‌آمدگویی)</label>
+            <input type="text" id="setUserName" class="form-control" placeholder="مثلاً: علی" />
+          </div>
+          <div class="note-callout" style="background:var(--bg-surface-2);">
+            <strong>اختیاری:</strong> روزبان به‌صورت پیش‌فرض کاملاً آفلاین و رایگان کار می‌کنه. اگر خواستی شکستن کارها و مربیگری به مدل هوش مصنوعی دلخواهت (سازگار با OpenAI API) وصل بشه، می‌تونی تنظیماتش رو پایین وارد کنی (فقط روی همین گوشی ذخیره میشه).
+          </div>
+          <div>
+            <label class="field-label" for="setAiEndpoint">آدرس API (اختیاری)</label>
+            <input type="url" id="setAiEndpoint" class="form-control" placeholder="https://api.openai.com/v1" dir="ltr" />
+          </div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="setAiModel">نام مدل</label>
+              <input type="text" id="setAiModel" class="form-control" placeholder="gpt-4o-mini" dir="ltr" />
+            </div>
+            <div>
+              <label class="field-label" for="setAiKey">کلید API</label>
+              <input type="password" id="setAiKey" class="form-control" placeholder="sk-..." dir="ltr" />
+            </div>
+          </div>
+          <button id="btnSaveSettings" class="btn-primary">ذخیره تنظیمات</button>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="section-title">پشتیبان‌گیری و داده‌ها</h2>
+          <div class="inline-flex">
+            <button id="btnBackupJson" class="btn-secondary btn-sm flex-1">دانلود بکاپ (JSON)</button>
+            <label class="btn-secondary btn-sm flex-1" style="cursor:pointer;">
+              بازیابی بکاپ
+              <input type="file" id="inputRestoreJson" accept=".json" hidden />
+            </label>
+          </div>
+          <div class="inline-flex">
+            <button id="btnLoadSamples" class="btn-secondary btn-sm flex-1">افزودن برنامه نمونه</button>
+            <button id="btnClearData" class="btn-danger-soft btn-sm flex-1">پاک کردن همه</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Voice Button -->
+    <button id="fabVoice" class="fab-voice" aria-label="ثبت صوتی سریع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <span>بگو برنامه چیه</span>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="ناوبری اصلی">
+      <button class="nav-item active" data-view="Today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+        <span>امروز</span>
+      </button>
+      <button class="nav-item" data-view="Focus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span>تمرکز</span>
+      </button>
+      <button class="nav-item" data-view="Review">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>مرور</span>
+      </button>
+      <button class="nav-item" data-view="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>تنظیمات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Live In-App Reminder Banner -->
+  <div id="reminderBanner" class="reminder-banner" role="alert">
+    <div class="reminder-banner-top">
+      <div class="reminder-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div class="reminder-content">
+        <div class="reminder-title" id="bannerTitle">یادآوری</div>
+        <div class="reminder-desc" id="bannerDesc">متن یادآوری</div>
+      </div>
+      <button id="bannerClose" class="step-del" aria-label="بستن">✕</button>
+    </div>
+    <div class="reminder-actions" id="bannerActions"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Sheet: Parsed Voice Plan Preview -->
+  <div class="sheet-backdrop" id="sheetParse">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetParseTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="sheetParseTitle">برنامه پیشنهادی روزبان</h3>
+        <button class="step-del" data-close="sheetParse">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div id="parsedPreviewList" class="parsed-preview"></div>
+        <div class="note-callout">
+          اگر ساعت یا جزئیاتش نیاز به تغییر داره، بعد از تأیید روی هر کار بزن و ویرایشش کن.
+        </div>
+        <div class="inline-flex">
+          <button id="btnConfirmParsed" class="btn-primary flex-1">ثبت در برنامه روزانه</button>
+          <button class="btn-secondary" data-close="sheetParse">لغو</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheet: Create / Edit Task -->
+  <div class="sheet-backdrop" id="sheetTaskForm">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTaskFormTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="sheetTaskFormTitle">افزودن کار جدید</h3>
+        <button class="step-del" data-close="sheetTaskForm">✕</button>
+      </div>
+      <form id="taskForm" class="sheet-body">
+        <input type="hidden" id="tfId" />
+        <div>
+          <label class="field-label" for="tfTitle">عنوان کار</label>
+          <input type="text" id="tfTitle" class="form-control" required placeholder="مثلاً: نوشتن گزارش ماهانه" />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="tfDate">تاریخ</label>
+            <input type="date" id="tfDate" class="form-control tabular" required />
+          </div>
+          <div>
+            <label class="field-label" for="tfTime">ساعت شروع</label>
+            <input type="time" id="tfTime" class="form-control tabular" />
+          </div>
+          <div>
+            <label class="field-label" for="tfDuration">مدت (دقیقه)</label>
+            <input type="number" id="tfDuration" class="form-control tabular" min="5" max="360" value="30" />
+          </div>
+          <div>
+            <label class="field-label" for="tfRepeat">تکرار یادآوری (دقیقه)</label>
+            <input type="number" id="tfRepeat" class="form-control tabular" min="0" max="180" value="0" placeholder="۰ = بدون تکرار" />
+          </div>
+          <div>
+            <label class="field-label" for="tfPriority">اولویت</label>
+            <select id="tfPriority" class="form-control">
+              <option value="high">مهم و فوری</option>
+              <option value="medium" selected>متوسط</option>
+              <option value="low">سبک</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="tfCategory">دسته‌بندی</label>
+            <select id="tfCategory" class="form-control">
+              <option value="work">💼 کاری</option>
+              <option value="meeting">📞 جلسه و تماس</option>
+              <option value="personal">🌿 شخصی</option>
+              <option value="health">🏃 سلامتی و ورزش</option>
+              <option value="study">📚 یادگیری</option>
+              <option value="shopping">🛒 خرید</option>
+              <option value="finance">🧾 مالی و اداری</option>
+              <option value="home">🏠 خانه</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="tfNotes">یادداشت / جزئیات</label>
+          <textarea id="tfNotes" class="form-control" placeholder="نکته‌ای که هنگام شروع یادت باشه…"></textarea>
+        </div>
+        <div class="inline-flex">
+          <button type="submit" class="btn-primary flex-1">ذخیره کار</button>
+          <button type="button" id="btnDeleteTask" class="btn-danger-soft" style="display:none;">حذف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sheet: Execution Coach & Steps Drawer -->
+  <div class="sheet-backdrop" id="sheetCoach">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetCoachTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="sheetCoachTitle">همراه اجرای کار</h3>
+        <button class="step-del" data-close="sheetCoach">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <div id="coachTaskTitle" style="font-size:1rem;font-weight:800;"></div>
+          <div id="coachTaskMeta" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+
+        <div class="section-header">
+          <h4 class="section-title">قدم‌های کوچک اجرایی</h4>
+          <button id="btnAutoBreakdown" class="text-link-btn">✨ شکستن خودکار</button>
+        </div>
+
+        <div class="steps-list" id="coachStepsList"></div>
+
+        <div class="voice-input-row">
+          <input type="text" id="newStepInput" class="voice-text-input" placeholder="یه قدم جدید اضافه کن…" />
+          <button id="btnAddStep" class="btn-add-inline">افزودن</button>
+        </div>
+
+        <div>
+          <div class="field-label">الان کجا گیر کردی؟</div>
+          <div class="coach-chips" id="coachBlockerChips">
+            <button class="coach-chip" data-blocker="start">شروعش سخته</button>
+            <button class="coach-chip" data-blocker="time">زمان کم دارم</button>
+            <button class="coach-chip" data-blocker="focus">حواسم پرت میشه</button>
+            <button class="coach-chip" data-blocker="big">خیلی بزرگه</button>
+            <button class="coach-chip" data-blocker="tired">خسته‌ام</button>
+          </div>
+        </div>
+
+        <div class="coach-bubble" id="coachAdviceBox">
+          <strong>پیشنهاد روزبان</strong>
+          <span id="coachAdviceText">روی یکی از گزینه‌های بالا بزن یا سؤالت رو بنویس تا کمکت کنم همین الان قدم بعدی رو برداری.</span>
+          <div class="mt-4" id="coachAdviceActionWrap"></div>
+        </div>
+
+        <div class="voice-input-row">
+          <input type="text" id="coachQuestionInput" class="voice-text-input" placeholder="سؤالت درباره انجام این کار چیه؟" />
+          <button id="btnAskCoach" class="btn-add-inline">بپرس</button>
+        </div>
+
+        <div class="inline-flex">
+          <button id="btnCoachStartFocus" class="btn-primary btn-sm flex-1">شروع تمرکز روی این کار</button>
+          <a id="btnCoachGCal" class="btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">+ تقویم گوگل</a>
+          <button id="btnCoachEdit" class="btn-secondary btn-sm">ویرایش</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

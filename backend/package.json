@@ -1,0 +1,22 @@
+{
+  "name": "roozban-backend",
+  "version": "1.0.0",
+  "description": "Roozban Web Push reminder scheduler & companion Persian Telegram bot backend",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "generate-vapid": "node -e \"import('web-push').then(m => console.log(m.default.generateVAPIDKeys()))\"",
+    "check": "node --check server.js && node --check parser.js && node --check telegram.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "web-push": "^3.6.7"
+  }
+}
