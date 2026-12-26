@@ -28,7 +28,13 @@ export function getDefaultSettings() {
     breakMinutes: 5,
     pushServerUrl: '',
     syncToken: '',
-    autoSyncEnabled: true
+    autoSyncEnabled: true,
+    gcalClientId: '',
+    gcalCalendarId: 'primary',
+    gcalAutoSync: true,
+    gcalRepeatAlarms: true,
+    gcalAccessToken: '',
+    gcalTokenExpiresAt: 0
   };
 }
 

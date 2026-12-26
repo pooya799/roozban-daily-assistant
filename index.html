@@ -252,6 +252,84 @@
 
       <!-- ==================== VIEW 4: SYNC & SETTINGS ==================== -->
       <section id="viewSettings" class="view-panel" aria-label="تنظیمات و تقویم">
+        <div class="panel-card" id="gcalSettingsCard">
+          <div class="section-header">
+            <h2 class="section-title">اتصال مستقیم به Google Calendar</h2>
+            <span class="status-pill warn" id="gcalStatusPill">متصل نشده</span>
+          </div>
+
+          <div class="note-callout">
+            <strong>راه‌حل واقعی آلارم پس‌زمینه اندروید (بدون نیاز به سرور!):</strong>
+            با اتصال مستقیم به تقویم گوگل، هر کاری که با صدا یا متن ثبت کنی خودکار با <strong>آلارم واقعی گوشی</strong> در Google Calendar ثبت میشه؛ حتی وقتی اپ بسته و صفحه خاموش باشه دقیقاً سر ساعت زنگ می‌زنه!
+          </div>
+
+          <div>
+            <label class="field-label" for="setGcalClientId">Google OAuth Client ID</label>
+            <input type="text" id="setGcalClientId" class="form-control" placeholder="123456789-xxxx.apps.googleusercontent.com" dir="ltr" />
+          </div>
+
+          <div class="origin-copy-box">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">Authorized JavaScript origin (کپی در Google Cloud)</div>
+              <code id="gcalOriginText" dir="ltr" style="font-size:0.78rem;word-break:break-all;">https://pooya799.github.io</code>
+            </div>
+            <button type="button" id="btnCopyGcalOrigin" class="btn-secondary btn-sm">کپی</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">همگام‌سازی خودکار کارها با تقویم</div>
+              <div class="setting-desc">ثبت، ویرایش، تیک انجام‌شد و حذف خودکار در Google Calendar</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setGcalAutoSync" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">آلارم یادآوری مجدد بعد از شروع</div>
+              <div class="setting-desc">برای کارهای تکرارشونده تا ۲ آلارم کمکی در تقویم ساخته میشه (با انجام‌شدن خودکار حذف میشن)</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setGcalRepeatAlarms" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="inline-flex">
+            <button id="btnConnectGcal" class="btn-primary btn-sm flex-1">اتصال به Google Calendar</button>
+            <button id="btnDisconnectGcal" class="btn-danger-soft btn-sm" style="display:none;">قطع اتصال</button>
+          </div>
+
+          <div class="inline-flex">
+            <button id="btnGcalSyncAll" class="btn-secondary btn-sm flex-1">ثبت همه کارهای باز در تقویم ↑</button>
+            <button id="btnGcalImport" class="btn-secondary btn-sm flex-1">دریافت از تقویم ↓</button>
+          </div>
+
+          <details class="setup-guide">
+            <summary>راهنمای ۲ دقیقه‌ای ساخت Google OAuth Client ID رایگان</summary>
+            <ol>
+              <li>وارد <code>console.cloud.google.com</code> شو و یک پروژه جدید بساز.</li>
+              <li>از بخش <strong>APIs &amp; Services → Library</strong> سرویس <strong>Google Calendar API</strong> را <strong>Enable</strong> کن.</li>
+              <li>در <strong>OAuth consent screen</strong> حالت <strong>External</strong> را انتخاب کن، نام اپ را بنویس و ایمیل خودت را در <strong>Test users</strong> اضافه کن.</li>
+              <li>در <strong>Credentials → Create Credentials → OAuth client ID</strong> نوع <strong>Web application</strong> را بزن و آدرس <strong>Authorized JavaScript origins</strong> بالا را دقیقاً اضافه کن. سپس Client ID را این بالا پیست کن و «اتصال به Google Calendar» را بزن!</li>
+            </ol>
+          </details>
+
+          <div class="setting-row" style="padding-top:12px;border-top:1px dashed var(--border-subtle);">
+            <div class="setting-info">
+              <div class="setting-title">روش سریع بدون تنظیمات (فایل .ics)</div>
+              <div class="setting-desc">دانلود و باز کردن مستقیم در Google Calendar اندروید</div>
+            </div>
+          </div>
+          <div class="inline-flex">
+            <button id="btnExportTodayICS" class="btn-secondary btn-sm flex-1">خروجی امروز (.ics)</button>
+            <button id="btnExportAllICS" class="btn-secondary btn-sm flex-1">همه کارها (.ics)</button>
+          </div>
+        </div>
+
         <div class="panel-card">
           <div class="section-header">
             <h2 class="section-title">نوتیفیکیشن و یادآوری‌های مکرر</h2>
@@ -332,18 +410,6 @@
               <label class="field-label" for="setQuietEnd">پایان ساعات سکوت</label>
               <input type="time" id="setQuietEnd" class="form-control tabular" />
             </div>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="section-title">هماهنگی با تقویم گوگل (Google Calendar)</h2>
-          <div class="note-callout">
-            <strong>چرا برای اندروید مهمه؟</strong>
-            وقتی کارها رو با فایل <code>.ics</code> وارد تقویم گوگل کنی یا با دکمه «افزودن به تقویم» روی هر کار بزنی، آلارم‌های واقعی اندروید حتی وقتی صفحه خاموشه و مرورگر بسته شده هم دقیقاً سر ساعت زنگ می‌زنن!
-          </div>
-          <div class="inline-flex">
-            <button id="btnExportTodayICS" class="btn-primary btn-sm flex-1">خروجی تقویم امروز (.ics)</button>
-            <button id="btnExportAllICS" class="btn-secondary btn-sm flex-1">همه کارها (.ics)</button>
           </div>
         </div>
 
@@ -482,11 +548,12 @@
       </div>
       <div class="sheet-body">
         <div id="parsedPreviewList" class="parsed-preview"></div>
-        <div class="note-callout">
+        <div class="note-callout" id="parseGcalHint">
           اگر ساعت یا جزئیاتش نیاز به تغییر داره، بعد از تأیید روی هر کار بزن و ویرایشش کن.
         </div>
         <div class="inline-flex">
           <button id="btnConfirmParsed" class="btn-primary flex-1">ثبت در برنامه روزانه</button>
+          <button id="btnConfirmAndOpenGcal" class="btn-secondary btn-sm" style="display:none;">+ تقویم گوگل</button>
           <button class="btn-secondary" data-close="sheetParse">لغو</button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roozban-v2.0.0';
+const CACHE_NAME = 'roozban-v3.0.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './js/parser.js',
   './js/coach.js',
   './js/calendar.js',
+  './js/gcal-sync.js',
   './js/notifications.js',
   './js/push.js',
   './js/voice.js',

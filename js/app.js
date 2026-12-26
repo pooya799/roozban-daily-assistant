@@ -37,6 +37,14 @@ import {
 } from './coach.js';
 import { buildGoogleCalendarUrl, downloadICS } from './calendar.js';
 import {
+  hasValidGCalToken,
+  connectGoogleCalendar,
+  disconnectGoogleCalendar,
+  syncTaskToGCal,
+  removeTaskFromGCal,
+  importEventsFromGCal
+} from './gcal-sync.js';
+import {
   getNotificationPermission,
   requestNotificationPermission,
   dispatchNotification,
@@ -268,12 +276,48 @@ function handleParseAndPreview(rawText) {
       ? `${toFaDigits(pendingParsedTasks.length)} کار در برنامه چیده شد`
       : 'برنامه پیشنهادی روزبان';
 
+  const gcalConnected = hasValidGCalToken(state.settings);
+  const hint = $('parseGcalHint');
+  const openBtn = $('btnConfirmAndOpenGcal');
+  if (hint) {
+    hint.innerHTML = gcalConnected && state.settings.gcalAutoSync !== false
+      ? '<strong>متصل به Google Calendar ✓</strong> این کارها خودکار با آلارم واقعی اندروید در تقویمت ثبت می‌شن.'
+      : 'اگر ساعت یا جزئیاتش نیاز به تغییر داره، بعد از تأیید روی هر کار بزن و ویرایشش کن. برای آلارم واقعی اندروید می‌تونی از دکمه <strong>+ تقویم گوگل</strong> استفاده کنی.';
+  }
+  if (openBtn) {
+    openBtn.style.display = !gcalConnected && pendingParsedTasks.length === 1 ? 'inline-flex' : 'none';
+  }
+
   openSheet('sheetParse');
 }
 
-function confirmParsedTasks() {
+async function syncOneToGCalIfConnected(task, { silent = true } = {}) {
+  if (!task || state.settings.gcalAutoSync === false) return false;
+  if (!hasValidGCalToken(state.settings)) return false;
+  try {
+    await syncTaskToGCal(task, state.settings);
+    saveState(state);
+    renderTodayView();
+    if (!silent) showToast('در Google Calendar با آلارم واقعی ثبت شد ✓');
+    return true;
+  } catch (err) {
+    if (err.code === 'AUTH_EXPIRED') {
+      state.settings.gcalAccessToken = '';
+      state.settings.gcalTokenExpiresAt = 0;
+      saveState(state);
+      if (activeView === 'Settings') refreshGCalStatusUI();
+      showToast('اتصال Google Calendar منقضی شده؛ از تب تنظیمات تمدید کن.', 4000);
+    } else if (!silent) {
+      showToast(err.message || 'خطا در ثبت روی تقویم گوگل', 3600);
+    }
+    return false;
+  }
+}
+
+function confirmParsedTasks(openFirstInGcal = false) {
   if (!pendingParsedTasks.length) return;
   let firstDate = selectedDate;
+  const createdTasks = [];
   pendingParsedTasks.forEach((p, idx) => {
     const newTask = {
       id: uid('task'),
@@ -292,6 +336,7 @@ function confirmParsedTasks() {
     };
     if (idx === 0) firstDate = newTask.date;
     state.tasks.push(newTask);
+    createdTasks.push(newTask);
   });
 
   persistAndSync();
@@ -299,9 +344,21 @@ function confirmParsedTasks() {
   selectedDate = firstDate;
   closeSheet('sheetParse');
   renderTodayView();
+
+  if (hasValidGCalToken(state.settings) && state.settings.gcalAutoSync !== false) {
+    Promise.all(createdTasks.map((t) => syncOneToGCalIfConnected(t, { silent: true }))).then((res) => {
+      const okCount = res.filter(Boolean).length;
+      if (okCount > 0) {
+        showToast(`${toFaDigits(okCount)} کار با آلارم واقعی در تقویم گوگل ثبت شد ✓`);
+      }
+    });
+  } else if (openFirstInGcal && createdTasks[0]) {
+    window.open(buildGoogleCalendarUrl(createdTasks[0]), '_blank', 'noopener,noreferrer');
+  }
+
   showToast(
-    pendingParsedTasks.length > 1
-      ? `${toFaDigits(pendingParsedTasks.length)} کار با موفقیت برنامه‌ریزی شد!`
+    createdTasks.length > 1
+      ? `${toFaDigits(createdTasks.length)} کار با موفقیت برنامه‌ریزی شد!`
       : 'کار ثبت شد و یادآوری فعال است!'
   );
   pendingParsedTasks = [];
@@ -427,6 +484,7 @@ function renderTodayView() {
                 <span class="task-tag">${cat.icon} ${cat.label}</span>
                 ${task.priority === 'high' ? '<span class="task-tag priority-high">مهم</span>' : ''}
                 ${Number(task.repeatEveryMin) > 0 ? `<span class="task-tag repeat-tag">هر ${toFaDigits(task.repeatEveryMin)} د</span>` : ''}
+                ${task.gcalEventId ? '<span class="task-tag gcal-tag">📅 در تقویم</span>' : ''}
               </div>
               <div class="task-title">${escapeHTML(task.title)}</div>
               <div class="task-subinfo">
@@ -493,6 +551,7 @@ function toggleTaskComplete(id, forceState = null) {
     showToast('آفرین! یک قدم جلوتر رفتی ✓');
   }
   persistAndSync();
+  syncOneToGCalIfConnected(task, { silent: true });
   renderTodayView();
   if (activeView === 'Focus') renderFocusView();
   if (activeView === 'Review') renderReviewView();
@@ -547,24 +606,30 @@ function handleSaveTaskForm(e) {
 
   if (!payload.title) return;
 
+  let savedTask = null;
   if (id) {
     const existing = getTaskById(id);
-    if (existing) Object.assign(existing, payload);
+    if (existing) {
+      Object.assign(existing, payload);
+      savedTask = existing;
+    }
     showToast('تغییرات ذخیره شد.');
   } else {
-    state.tasks.push({
+    savedTask = {
       id: uid('task'),
       ...payload,
       completed: false,
       completedAt: null,
       focusedMinutes: 0,
       steps: generateOfflineSteps(payload)
-    });
+    };
+    state.tasks.push(savedTask);
     selectedDate = payload.date;
     showToast('کار جدید به برنامه اضافه شد!');
   }
 
   persistAndSync();
+  if (savedTask) syncOneToGCalIfConnected(savedTask, { silent: false });
   closeSheet('sheetTaskForm');
   renderTodayView();
 }
@@ -875,6 +940,7 @@ function moveTaskToTomorrow(taskId) {
   t.date = tomorrow;
   t.time = findNextOpenSlot(state.tasks, tomorrow, Number(t.duration) || 30);
   persistAndSync();
+  syncOneToGCalIfConnected(t, { silent: true });
   renderReviewView();
   renderTodayView();
   showToast(`«${t.title}» به فردا ساعت ${formatTimeFa(t.time)} منتقل شد.`);
@@ -890,6 +956,35 @@ function saveCurrentReview() {
   };
   persistAndSync();
   showToast('مرور پایان روز ذخیره شد ✨');
+}
+
+function refreshGCalStatusUI() {
+  const pill = $('gcalStatusPill');
+  const btnConn = $('btnConnectGcal');
+  const btnDisc = $('btnDisconnectGcal');
+  const originEl = $('gcalOriginText');
+  if (originEl && location.origin && location.origin.startsWith('http')) {
+    originEl.textContent = location.origin;
+  }
+  if (!pill || !btnConn) return;
+
+  const valid = hasValidGCalToken(state.settings);
+  if (valid) {
+    pill.textContent = 'متصل و فعال ✓';
+    pill.className = 'status-pill ok';
+    btnConn.textContent = 'تمدید اتصال تقویم';
+    if (btnDisc) btnDisc.style.display = 'inline-flex';
+  } else if (state.settings.gcalClientId) {
+    pill.textContent = 'نیاز به اتصال / تمدید';
+    pill.className = 'status-pill warn';
+    btnConn.textContent = 'اتصال به Google Calendar';
+    if (btnDisc) btnDisc.style.display = 'none';
+  } else {
+    pill.textContent = 'متصل نشده';
+    pill.className = 'status-pill warn';
+    btnConn.textContent = 'اتصال به Google Calendar';
+    if (btnDisc) btnDisc.style.display = 'none';
+  }
 }
 
 let autoSyncTimer = null;
@@ -954,6 +1049,9 @@ function renderSettingsView() {
   }
 
   const s = state.settings;
+  $('setGcalClientId').value = s.gcalClientId || '';
+  $('setGcalAutoSync').checked = s.gcalAutoSync !== false;
+  $('setGcalRepeatAlarms').checked = s.gcalRepeatAlarms !== false;
   $('setSoundEnabled').checked = Boolean(s.soundEnabled);
   $('setVibrateEnabled').checked = Boolean(s.vibrateEnabled);
   $('setTtsEnabled').checked = Boolean(s.ttsEnabled);
@@ -970,12 +1068,16 @@ function renderSettingsView() {
   $('setPushServerUrl').value = s.pushServerUrl || '';
   $('setSyncToken').value = s.syncToken || '';
   $('setAutoSyncEnabled').checked = s.autoSyncEnabled !== false;
+  refreshGCalStatusUI();
   refreshPushStatusUI();
 }
 
 function saveSettingsFromUI() {
   state.settings = {
     ...state.settings,
+    gcalClientId: $('setGcalClientId').value.trim(),
+    gcalAutoSync: $('setGcalAutoSync').checked,
+    gcalRepeatAlarms: $('setGcalRepeatAlarms').checked,
     soundEnabled: $('setSoundEnabled').checked,
     vibrateEnabled: $('setVibrateEnabled').checked,
     ttsEnabled: $('setTtsEnabled').checked,
@@ -995,6 +1097,7 @@ function saveSettingsFromUI() {
   };
   persistAndSync();
   renderHeader();
+  refreshGCalStatusUI();
   refreshPushStatusUI();
   showToast('تنظیمات ذخیره شد!');
 }
@@ -1047,7 +1150,9 @@ function bindEvents() {
   });
 
   // Confirm Parsed Tasks
-  $('btnConfirmParsed').onclick = confirmParsedTasks;
+  $('btnConfirmParsed').onclick = () => confirmParsedTasks(false);
+  const btnOpenGcal = $('btnConfirmAndOpenGcal');
+  if (btnOpenGcal) btnOpenGcal.onclick = () => confirmParsedTasks(true);
 
   // Filters
   document.querySelectorAll('.filter-pill').forEach((pill) => {
@@ -1064,6 +1169,10 @@ function bindEvents() {
   $('btnDeleteTask').onclick = () => {
     const id = $('tfId').value;
     if (!id) return;
+    const doomed = getTaskById(id);
+    if (doomed && hasValidGCalToken(state.settings)) {
+      removeTaskFromGCal(doomed, state.settings).catch(() => {});
+    }
     state.tasks = state.tasks.filter((t) => t.id !== id);
     delete state.snoozes[id];
     persistAndSync();
@@ -1162,6 +1271,9 @@ function bindEvents() {
       t.time = findNextOpenSlot(state.tasks, tomorrow, Number(t.duration) || 30);
     });
     persistAndSync();
+    if (hasValidGCalToken(state.settings) && state.settings.gcalAutoSync !== false) {
+      pending.forEach((t) => syncOneToGCalIfConnected(t, { silent: true }));
+    }
     renderReviewView();
     renderTodayView();
     showToast(`${toFaDigits(pending.length)} کار به برنامه فردا منتقل شد!`);
@@ -1172,6 +1284,96 @@ function bindEvents() {
     };
   });
   $('btnSaveReview').onclick = saveCurrentReview;
+
+  // Direct Google Calendar OAuth Controls
+  $('btnCopyGcalOrigin').onclick = async () => {
+    const origin = $('gcalOriginText').textContent.trim();
+    try {
+      await navigator.clipboard.writeText(origin);
+      showToast('آدرس Origin کپی شد ✓');
+    } catch {
+      showToast(origin, 4000);
+    }
+  };
+
+  $('btnConnectGcal').onclick = async () => {
+    const clientId = $('setGcalClientId').value.trim();
+    state.settings.gcalClientId = clientId;
+    saveState(state);
+    if (!clientId) {
+      showToast('اول Google OAuth Client ID رو وارد کن (راهنمای پایین رو ببین).', 3800);
+      return;
+    }
+    try {
+      showToast('در حال باز کردن ورود امن گوگل…');
+      const { accessToken, expiresAt } = await connectGoogleCalendar(clientId);
+      state.settings.gcalAccessToken = accessToken;
+      state.settings.gcalTokenExpiresAt = expiresAt;
+      state.settings.gcalAutoSync = true;
+      saveState(state);
+      $('setGcalAutoSync').checked = true;
+      refreshGCalStatusUI();
+      showToast('با موفقیت به Google Calendar وصل شد! 🎉');
+    } catch (err) {
+      showToast(err.message || 'اتصال به Google Calendar ناموفق بود.', 4000);
+    }
+  };
+
+  $('btnDisconnectGcal').onclick = () => {
+    disconnectGoogleCalendar(state.settings.gcalAccessToken);
+    state.settings.gcalAccessToken = '';
+    state.settings.gcalTokenExpiresAt = 0;
+    saveState(state);
+    refreshGCalStatusUI();
+    showToast('اتصال Google Calendar قطع شد.');
+  };
+
+  $('btnGcalSyncAll').onclick = async () => {
+    if (!hasValidGCalToken(state.settings)) {
+      showToast('ابتدا به Google Calendar متصل شو.', 3500);
+      return;
+    }
+    const openTasks = state.tasks.filter((t) => !t.completed);
+    if (!openTasks.length) {
+      showToast('کار انجام‌نشده‌ای برای ثبت در تقویم نیست.');
+      return;
+    }
+    showToast(`در حال ثبت ${toFaDigits(openTasks.length)} کار با آلارم واقعی در تقویم…`);
+    let okCount = 0;
+    for (const t of openTasks) {
+      const ok = await syncOneToGCalIfConnected(t, { silent: true });
+      if (ok) okCount += 1;
+    }
+    renderTodayView();
+    showToast(`${toFaDigits(okCount)} کار با آلارم واقعی در Google Calendar ثبت شد ✓`);
+  };
+
+  $('btnGcalImport').onclick = async () => {
+    if (!hasValidGCalToken(state.settings)) {
+      showToast('ابتدا به Google Calendar متصل شو.', 3500);
+      return;
+    }
+    try {
+      showToast('در حال دریافت رویدادهای تقویم گوگل…');
+      const imported = await importEventsFromGCal(state.settings, state.tasks, 3);
+      if (!imported.length) {
+        showToast('رویداد جدیدی برای اضافه کردن پیدا نشد.');
+        return;
+      }
+      state.tasks.push(...imported);
+      persistAndSync();
+      renderTodayView();
+      showToast(`${toFaDigits(imported.length)} رویداد از Google Calendar دریافت شد ✓`);
+    } catch (err) {
+      if (err.code === 'AUTH_EXPIRED') {
+        state.settings.gcalAccessToken = '';
+        state.settings.gcalTokenExpiresAt = 0;
+        saveState(state);
+        refreshGCalStatusUI();
+      }
+      showToast(err.message || 'دریافت از تقویم گوگل ناموفق بود.', 3600);
+    }
+  };
 
   // Settings View Controls
   $('btnRequestNotif').onclick = async () => {
@@ -1193,7 +1395,7 @@ function bindEvents() {
     });
   };
   $('btnSaveSettings').onclick = saveSettingsFromUI;
-  ['setSoundEnabled', 'setVibrateEnabled', 'setTtsEnabled', 'setAutoSyncEnabled'].forEach((id) => {
+  ['setSoundEnabled', 'setVibrateEnabled', 'setTtsEnabled', 'setAutoSyncEnabled', 'setGcalAutoSync', 'setGcalRepeatAlarms'].forEach((id) => {
     $(id).onchange = saveSettingsFromUI;
   });
 

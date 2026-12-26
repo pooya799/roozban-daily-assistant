@@ -1886,3 +1886,66 @@ textarea.form-control {
 .mt-4 {
   margin-top: 4px;
 }
+
+.task-tag.gcal-tag {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.origin-copy-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+}
+
+details.setup-guide {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+details.setup-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+details.setup-guide summary::after {
+  content: '▾';
+  font-size: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+details.setup-guide[open] summary::after {
+  transform: rotate(180deg);
+}
+
+details.setup-guide ol {
+  margin: 10px 18px 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.6;
+}
+
+details.setup-guide code {
+  background: var(--bg-surface);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  direction: ltr;
+  display: inline-block;
+}
+
